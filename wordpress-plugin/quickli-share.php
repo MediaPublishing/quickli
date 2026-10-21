@@ -274,7 +274,7 @@ function quickli_share_render_by_token($token) {
     setup_postdata($post);
 
     if (post_password_required($post)) {
-        $form = wp_get_password_form($post);
+        $form = get_the_password_form($post);
         quickli_share_render_page(get_the_title($post), $form, true);
         wp_reset_postdata();
         return;
