@@ -74,7 +74,7 @@ quickli/
 
 ### 1) WordPress plugin
 
-Install `wordpress-plugin/quickli-share.php` as a standard WordPress plugin and activate it.
+Install the files in `wordpress-plugin/` together in the `quickli-share` plugin directory and activate Quickli Share. Keep `quickli-share.php` and `quickli-private-media.php` together.
 
 After activation, Quickli provides:
 
@@ -169,6 +169,13 @@ Auth/permissions:
 - Share pages send noindex headers (`X-Robots-Tag: noindex, nofollow, noarchive`).
 - Password protection is supported per share.
 - Expiry can auto-delete old shares via daily cleanup cron.
+
+### Optional private meeting videos
+
+`/?quickli_media=<share_id>&part=1` (or `part=2`) serves videos only for published, password-protected, unexpired shares after the normal WordPress post-password check succeeds. A share also needs the `quickli_private_media_key` metadata containing its media folder UUID. Files belong outside the web root at `dirname(ABSPATH)/quickli-private-media/<UUID>/part-1.mp4` and `part-2.mp4`; never upload the originals to public Media.
+
+The endpoint accepts GET and HEAD, supports a single byte range for seeking, and returns private/no-store responses. Removing the password does not make private videos public: the endpoint refuses passwordless shares. Deploy both plugin files together. Keep plugin and document backups outside the web root before enabling a share. Verify unauthenticated denial, normal password access, byte ranges, and chapter seeks before reporting playback as verified.
+
 
 ### Public repo hygiene
 

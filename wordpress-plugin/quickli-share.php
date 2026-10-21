@@ -572,3 +572,5 @@ function quickli_share_rest_delete(WP_REST_Request $request) {
     wp_delete_post($share_id, true);
     return new WP_REST_Response(array('deleted' => true), 200);
 }
+
+require_once __DIR__ . '/quickli-private-media.php';
