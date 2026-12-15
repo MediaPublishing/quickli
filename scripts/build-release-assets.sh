@@ -21,6 +21,7 @@ cp "$repo_root/obsidian-plugin/manifest.json" "$obsidian_stage/manifest.json"
 cp "$repo_root/obsidian-plugin/main.js" "$obsidian_stage/main.js"
 cp "$repo_root/obsidian-plugin/styles.css" "$obsidian_stage/styles.css"
 cp "$repo_root/wordpress-plugin/quickli-share.php" "$wordpress_stage/quickli-share.php"
+cp "$repo_root/wordpress-plugin/quickli-private-media.php" "$wordpress_stage/quickli-private-media.php"
 
 rm -f "$obsidian_zip" "$wordpress_zip"
 ditto -c -k --sequesterRsrc --keepParent "$stage_dir/quickli-obsidian-plugin" "$obsidian_zip"

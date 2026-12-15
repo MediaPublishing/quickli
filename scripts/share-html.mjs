@@ -22,7 +22,15 @@ const stateFile = process.env.QUICKLI_STATE_FILE
 const stateKey = process.env.QUICKLI_STATE_KEY || filePath;
 const state = await readState(stateFile);
 const existing = state[stateKey] || {};
-const shareId = process.env.QUICKLI_SHARE_ID ? Number(process.env.QUICKLI_SHARE_ID) : Number(existing.share_id || 0);
+const target = process.env.QUICKLI_SHARE_ID ?? existing.share_id;
+const shareId = Number(target ?? 0);
+if ((target !== undefined || Object.hasOwn(state, stateKey)) &&
+    (!/^[1-9][0-9]*$/.test(String(target)) || !Number.isSafeInteger(shareId))) {
+  throw new Error('Invalid share ID; check the local receipt.');
+}
+if (password !== undefined && !password.trim()) {
+  throw new Error('Empty password; omit to preserve existing protection.');
+}
 
 if (!username || !appPassword) {
   console.error('Missing QUICKLI_USERNAME or QUICKLI_APP_PASSWORD.');
@@ -73,6 +81,11 @@ if (!response.ok) {
 }
 
 const result = JSON.parse(text);
+if (!Number.isSafeInteger(result.share_id) || result.share_id <= 0 ||
+    (shareId && result.share_id !== shareId) || result.share_type !== 'html_document' ||
+    (password && result.password_protected !== true)) {
+  throw new Error('Publish not confirmed. Check WordPress before retrying.');
+}
 state[stateKey] = {
   share_id: result.share_id,
   url: result.url,
@@ -149,9 +162,14 @@ function mimeForExt(ext) {
 
 async function readState(file) {
   try {
-    return JSON.parse(await readFile(file, 'utf8'));
-  } catch {
-    return {};
+    const state = JSON.parse(await readFile(file, 'utf8'));
+    if (!state || typeof state !== 'object' || Array.isArray(state)) {
+      throw new Error('Invalid state');
+    }
+    return state;
+  } catch (error) {
+    if (error.code === 'ENOENT') return {};
+    throw new Error('Unreadable local receipt. Check file before publishing.');
   }
 }
 

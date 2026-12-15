@@ -207,13 +207,13 @@ export default class QuickliSharePlugin extends Plugin {
         if (options.clearExpiry) {
             payload.expires_at = 0;
         } else {
-            const expiresValue = options.expiresIn || this.settings.defaultExpiry;
+            const expiresValue = options.expiresIn || (!record && this.settings.defaultExpiry);
             if (expiresValue) {
                 payload.expires_in = expiresValue;
             }
         }
 
-        if (typeof options.password === 'string') {
+        if (options.password?.trim()) {
             payload.password = options.password;
         }
 

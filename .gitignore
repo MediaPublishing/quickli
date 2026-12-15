@@ -14,3 +14,6 @@ yarn-error.log*
 *.tmp
 .wrangler/
 dist/
+
+# Local receipts include unlisted URLs and paths
+.quickli-shares.json

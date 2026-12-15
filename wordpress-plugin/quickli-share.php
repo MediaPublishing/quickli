@@ -255,7 +255,7 @@ function quickli_share_render_by_token($token) {
     }
 
     $share_post = get_post($post_id);
-    if (!$share_post) {
+    if (!$share_post || $share_post->post_status !== 'publish') {
         quickli_share_render_not_found();
         return;
     }
@@ -357,7 +357,7 @@ function quickli_share_render_html_document($html) {
 function quickli_share_find_post_id_by_token($token) {
     $query = new WP_Query(array(
         'post_type' => QUICKLI_SHARE_CPT,
-        'post_status' => 'any',
+        'post_status' => 'publish',
         'meta_query' => array(
             array(
                 'key' => QUICKLI_SHARE_META_TOKEN,
@@ -418,7 +418,20 @@ function quickli_share_rest_upsert(WP_REST_Request $request) {
         $params = array();
     }
 
-    $share_id = isset($params['share_id']) ? intval($params['share_id']) : 0;
+    $share_id = 0;
+    if (array_key_exists('share_id', $params)) {
+        $value = $params['share_id'];
+        if ((!is_int($value) && !is_string($value)) || (int)$value <= 0 || (string)(int)$value !== (string)$value) {
+            return new WP_REST_Response(array('error' => 'Invalid share ID.'), 400);
+        }
+        $share_id = (int)$value;
+    }
+    if ($share_id ? !current_user_can('edit_post', $share_id) : !current_user_can('publish_posts')) {
+        return new WP_REST_Response(array('error' => 'Forbidden.'), 403);
+    }
+    if (array_key_exists('password', $params) && !is_string($params['password'])) {
+        return new WP_REST_Response(array('error' => 'Invalid password.'), 400);
+    }
     $has_title = array_key_exists('title', $params);
     $has_content_html = array_key_exists('content_html', $params);
     $has_share_type = array_key_exists('share_type', $params);
@@ -444,6 +457,11 @@ function quickli_share_rest_upsert(WP_REST_Request $request) {
         }
     }
 
+    if (($share_type === 'html_document' ||
+        ($share_id && get_post_meta($share_id, QUICKLI_SHARE_META_TYPE, true) === 'html_document'))
+        && !current_user_can('unfiltered_html')) {
+        return new WP_REST_Response(array('error' => 'Forbidden.'), 403);
+    }
     if ($share_id) {
         $post = get_post($share_id);
         if (!$post || $post->post_type !== QUICKLI_SHARE_CPT) {
@@ -459,6 +477,9 @@ function quickli_share_rest_upsert(WP_REST_Request $request) {
         }
 
         $post_update = array('ID' => $share_id);
+        if (isset($params['password'])) {
+            $post_update['post_password'] = wp_slash($params['password']);
+        }
         if ($has_title) {
             $post_update['post_title'] = $title;
         }
@@ -479,6 +500,7 @@ function quickli_share_rest_upsert(WP_REST_Request $request) {
         $post_id = wp_insert_post(array(
             'post_title' => $title,
             'post_content' => $share_type === 'html_document' ? '<p>HTML document shared via Quickli.</p>' : $content_html,
+            'post_password' => wp_slash($params['password'] ?? ''),
             'post_status' => 'publish',
             'post_type' => QUICKLI_SHARE_CPT,
         ), true);
@@ -518,14 +540,6 @@ function quickli_share_rest_upsert(WP_REST_Request $request) {
         }
     }
 
-    if (array_key_exists('password', $params)) {
-        $password = is_string($params['password']) ? $params['password'] : '';
-        wp_update_post(array(
-            'ID' => $post_id,
-            'post_password' => $password,
-        ));
-    }
-
     $token = get_post_meta($post_id, QUICKLI_SHARE_META_TOKEN, true);
     $url = quickli_share_build_url($token);
     if (!$expires_provided) {
@@ -544,6 +558,9 @@ function quickli_share_rest_upsert(WP_REST_Request $request) {
 
 function quickli_share_rest_get(WP_REST_Request $request) {
     $share_id = intval($request['id']);
+    if ($share_id <= 0 || !current_user_can('edit_post', $share_id)) {
+        return new WP_REST_Response(array('error' => 'Forbidden.'), 403);
+    }
     $post = get_post($share_id);
     if (!$post || $post->post_type !== QUICKLI_SHARE_CPT) {
         return new WP_REST_Response(array('error' => 'Share not found.'), 404);
@@ -564,12 +581,17 @@ function quickli_share_rest_get(WP_REST_Request $request) {
 
 function quickli_share_rest_delete(WP_REST_Request $request) {
     $share_id = intval($request['id']);
+    if ($share_id <= 0 || !current_user_can('delete_post', $share_id)) {
+        return new WP_REST_Response(array('error' => 'Forbidden.'), 403);
+    }
     $post = get_post($share_id);
     if (!$post || $post->post_type !== QUICKLI_SHARE_CPT) {
         return new WP_REST_Response(array('error' => 'Share not found.'), 404);
     }
 
-    wp_delete_post($share_id, true);
+    if (!wp_delete_post($share_id, true)) {
+        return new WP_REST_Response(array('error' => 'Revocation failed.'), 500);
+    }
     return new WP_REST_Response(array('deleted' => true), 200);
 }
 

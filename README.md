@@ -158,7 +158,13 @@ The script stores the returned `share_id` in `.quickli-shares.json` next to the 
 Auth/permissions:
 
 - Uses WordPress authentication (Application Passwords)
-- Permission callback requires capability: `edit_posts`
+- REST requires `edit_posts`, plus `publish_posts` for creation, `edit_post` for reading or updating a specific share, or `delete_post` to revoke it.
+- Creating or modifying standalone HTML also requires `unfiltered_html`. Check the intended publishing role before upgrading.
+- When updating in Obsidian, blank password and expiry fields preserve the current settings. To remove a password, use **Set or clear share password**. To remove expiry, select **No expiry for this share**.
+
+### Offline regression tests
+
+Run `node --test tests/*.test.mjs` with Node 22 and PHP 8.3 CGI on PATH. The tests use synthetic temporary files, a CGI WordPress double, the bundled Obsidian plugin with a mock host, and a CLI process with a stubbed HTTP client. No WordPress installation, network access or credentials are required.
 
 ---
 
