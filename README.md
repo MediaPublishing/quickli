@@ -155,6 +155,18 @@ node scripts/share-html.mjs /path/to/document.html "Meeting document"
 
 The script stores the returned `share_id` in `.quickli-shares.json` next to the HTML file. Running the same command again updates the existing share and keeps the public URL stable. Use `QUICKLI_SHARE_ID=...` or `QUICKLI_STATE_FILE=...` when you need to override that mapping.
 
+### Verify a dashboard offline
+
+Run `node scripts/share-html.mjs --verify dashboard.html` to hash the same transformed HTML used by the publisher, including inlined images. This mode does not contact WordPress, require credentials or modify receipts. Exit code 0 means the content matches the local receipt, 2 means it differs, and 1 means verification failed (for example, no matching ID or receipt).
+
+Before updating, retain a private snapshot of the HTML, its images and the corresponding state file outside any public directory. The state file contains unlisted URLs and is replaced on each successful publish. To check a restored version at its original path against the saved receipt:
+
+```sh
+QUICKLI_STATE_FILE=/private/backup/.quickli-shares.json node scripts/share-html.mjs --verify dashboard.html
+```
+
+Use the original `QUICKLI_STATE_KEY` if it was set. Verification compares content only. It does not validate a live URL, access controls or expiry, and it never publishes or rolls back a remote share.
+
 Auth/permissions:
 
 - Uses WordPress authentication (Application Passwords)

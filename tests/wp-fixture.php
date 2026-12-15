@@ -73,6 +73,16 @@ $created = share(['title'=>'Fixture', 'share_type'=>'html_document', 'content_ht
 $token = get_post_meta(42, QUICKLI_SHARE_META_TOKEN, true);
 $id = new WP_REST_Request(['id'=>42]);
 $update = ['share_id'=>42, 'content_html'=>'second'];
+if (isset($_GET['restore'])) {
+    $original = get_post_meta(42, QUICKLI_SHARE_META_FULL_HTML, true);
+    $changed = share($update);
+    $second = get_post_meta(42, QUICKLI_SHARE_META_FULL_HTML, true);
+    $restored = share(['share_id'=>42, 'content_html'=>$original]);
+    echo json_encode([$changed->status, $second, $restored->status,
+        get_post_meta(42, QUICKLI_SHARE_META_FULL_HTML, true),
+        $created->data === $restored->data, post_password_required(get_post(42))]);
+    exit;
+}
 if (isset($_GET['api'])) {
     if (isset($_GET['invalid'])) {
         echo json_encode([share(['share_id'=>'42-invalid'])->status,

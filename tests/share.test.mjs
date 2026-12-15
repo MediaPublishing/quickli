@@ -28,6 +28,9 @@ test('private create and update preserve URL, password and expiry; check per-sha
   assert.deepEqual(JSON.parse(request('api=1&invalid=1').body), [400,400]);
   assert.deepEqual(JSON.parse(request('api=1').body), [200,200,true,true,true,403,403,403,403]);
 });
+test('restoring previous HTML via upsert retains URL, ID, expiry and password protection', () => {
+  assert.deepEqual(JSON.parse(request('restore=1').body), [200,'second',200,'first',true,true]);
+});
 test('HTML: lock, authorized read, expiration and withdrawn publication', () => {
   const locked = request('');
   assert.match(locked.body, /fixture-lock/);

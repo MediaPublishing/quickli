@@ -3,18 +3,21 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import crypto from 'node:crypto';
 import path from 'node:path';
 
-const [, , fileArg, titleArg] = process.argv;
+const verify = process.argv[2] === '--verify';
+const [fileArg, titleArg] = process.argv.slice(verify ? 3 : 2);
 
-if (!fileArg) {
+if (!fileArg || fileArg.startsWith('--') || titleArg?.startsWith('--') ||
+    process.argv.length > 4) {
   console.error('Usage: node scripts/share-html.mjs <file.html> [title]');
+  console.error('       node scripts/share-html.mjs --verify <file.html>');
   process.exit(1);
 }
 
 const baseUrl = stripTrailingSlash(process.env.QUICKLI_BASE_URL || 'https://quickli.net');
-const username = process.env.QUICKLI_USERNAME || '';
-const appPassword = (process.env.QUICKLI_APP_PASSWORD || '').replace(/\s+/g, '');
+const username = verify ? '' : process.env.QUICKLI_USERNAME || '';
+const appPassword = verify ? '' : (process.env.QUICKLI_APP_PASSWORD || '').replace(/\s+/g, '');
 const expiresIn = process.env.QUICKLI_EXPIRES_IN || '';
-const password = process.env.QUICKLI_PASSWORD;
+const password = verify ? undefined : process.env.QUICKLI_PASSWORD;
 const filePath = path.resolve(fileArg);
 const stateFile = process.env.QUICKLI_STATE_FILE
   ? path.resolve(process.env.QUICKLI_STATE_FILE)
@@ -32,7 +35,7 @@ if (password !== undefined && !password.trim()) {
   throw new Error('Empty password; omit to preserve existing protection.');
 }
 
-if (!username || !appPassword) {
+if (!verify && (!username || !appPassword)) {
   console.error('Missing QUICKLI_USERNAME or QUICKLI_APP_PASSWORD.');
   process.exit(1);
 }
@@ -41,6 +44,15 @@ const title = titleArg || path.basename(filePath, path.extname(filePath));
 let html = await readFile(filePath, 'utf8');
 html = await inlineLocalImages(html, path.dirname(filePath));
 html = injectNoindex(html);
+const sha256 = crypto.createHash('sha256').update(html).digest('hex');
+if (verify) {
+  if (!shareId || existing.share_id !== shareId || !/^[a-f0-9]{64}$/.test(existing.sha256)) {
+    throw new Error('No matching local receipt.');
+  }
+  const matchesReceipt = sha256 === existing.sha256;
+  console.log(JSON.stringify({ matchesReceipt, sha256 }));
+  process.exit(matchesReceipt ? 0 : 2);
+}
 
 const payload = {
   title,
@@ -91,7 +103,7 @@ state[stateKey] = {
   url: result.url,
   title,
   source: filePath,
-  sha256: crypto.createHash('sha256').update(html).digest('hex'),
+  sha256,
   updated_at: new Date().toISOString(),
 };
 await writeState(stateFile, state);

@@ -60,3 +60,33 @@ test('CLI keeps previous receipt if protection was not confirmed', () => {
   assert.equal(run([file], {...auth,EXPECT_UPDATE:'1',MISSING_PROTECTION:'1'}, 1).status, 1);
   assert.equal(readFileSync(receipt,'utf8'),previous);
 });
+
+test('verify compares the transformed dashboard and inline images against a chosen receipt offline', () => {
+  const {file,receipt,image} = dashboard();
+  const verify = ['--verify',file];
+  assert.equal(run(verify).status,1);
+  assert.equal(run([file],auth,1).status,0);
+  const backup = receipt+'.backup';
+  const original = readFileSync(file);
+  const saved = readFileSync(receipt);
+  writeFileSync(backup,saved);
+  const first = run(verify,auth);
+  assert.equal(first.status,0);
+  const parsed = JSON.parse(first.stdout);
+  assert.deepEqual(parsed,{matchesReceipt:true,sha256:JSON.parse(saved)[file].sha256});
+  writeFileSync(image,'updated chart');
+  assert.equal(run(verify).status,2);
+  writeFileSync(image,'synthetic chart');
+  writeFileSync(file,'<html><head></head><body>v2</body></html>');
+  assert.equal(run(verify).status,2);
+  assert.equal(run([file],{...auth,EXPECT_UPDATE:'1'},1).status,0);
+  const latest = readFileSync(receipt);
+  writeFileSync(file,original);
+  assert.equal(run(verify).status,2);
+  assert.equal(run(verify,{QUICKLI_STATE_FILE:backup}).status,0);
+  assert.equal(run(verify,{QUICKLI_SHARE_ID:'99'}).status,1);
+  assert.equal(run(['--typo',file],auth).status,1);
+  assert.equal(run([file,'--verify'],auth).status,1);
+  assert.deepEqual(readFileSync(backup),saved);
+  assert.deepEqual(readFileSync(receipt),latest);
+});
