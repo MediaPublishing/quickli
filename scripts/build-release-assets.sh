@@ -24,8 +24,9 @@ cp "$repo_root/wordpress-plugin/quickli-share.php" "$wordpress_stage/quickli-sha
 cp "$repo_root/wordpress-plugin/quickli-private-media.php" "$wordpress_stage/quickli-private-media.php"
 
 rm -f "$obsidian_zip" "$wordpress_zip"
-ditto -c -k --sequesterRsrc --keepParent "$stage_dir/quickli-obsidian-plugin" "$obsidian_zip"
-ditto -c -k --sequesterRsrc --keepParent "$stage_dir/quickli-wordpress-plugin" "$wordpress_zip"
+# Obsidian users extract directly into the plugin folder. WordPress expects that folder in the ZIP.
+ditto -c -k --norsrc "$obsidian_stage" "$obsidian_zip"
+ditto -c -k --norsrc --keepParent "$wordpress_stage" "$wordpress_zip"
 
 shasum -a 256 "$obsidian_zip" "$wordpress_zip"
 printf 'Obsidian plugin %s\n' "$obsidian_zip"

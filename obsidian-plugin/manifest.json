@@ -1,7 +1,7 @@
 {
   "id": "quickli-share",
   "name": "Quickli Share",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "minAppVersion": "1.4.0",
   "description": "Share notes to a WordPress site via unlisted Quickli links.",
   "author": "Quickli",

@@ -209,8 +209,8 @@ Before publishing this repository:
 
 Current versions in this repo:
 
-- WordPress plugin header: `0.4.0`
-- Obsidian manifest: `0.1.0`
+- WordPress plugin header: `0.5.0`
+- Obsidian manifest: `0.1.1`
 
 ---
 

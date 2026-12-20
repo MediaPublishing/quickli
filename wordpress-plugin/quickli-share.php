@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Quickli Share
  * Description: Share Obsidian notes via unlisted WordPress URLs with optional passwords and expiry. Includes vault:// redirect for Discord-clickable Obsidian links.
- * Version: 0.4.0
+ * Version: 0.5.0
  * Author: Quickli
  */
 
@@ -10,7 +10,7 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
-define('QUICKLI_SHARE_VERSION', '0.4.0');
+define('QUICKLI_SHARE_VERSION', '0.5.0');
 define('QUICKLI_SHARE_VAULT_SLUG', 'vault');
 define('QUICKLI_SHARE_CPT', 'quickli_share');
 define('QUICKLI_SHARE_QUERY_VAR', 'quickli_share_token');

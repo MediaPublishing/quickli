@@ -43,8 +43,8 @@ const DEFAULT_SETTINGS: QuickliSettings = {
 };
 
 export default class QuickliSharePlugin extends Plugin {
-    settings: QuickliSettings;
-    data: QuickliPersistedData;
+    settings: QuickliSettings = { ...DEFAULT_SETTINGS };
+    data: QuickliPersistedData = { settings: this.settings, shares: {} };
     statusBarItem?: HTMLElement;
 
     async onload() {
